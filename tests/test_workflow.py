@@ -334,6 +334,27 @@ def test_figs(
     logger.info("Все проверки для построения рисунков прошли")
 
 
+def test_figs_with_nan(
+    app: QApplication,
+    window: MainWindowProcessingApp,
+    data_folder: str,
+) -> None:
+    logger.info("--- Обработка данных: графики с пропусками ---")
+
+    # выставляем нужные переменные
+    window.ui.path_for_plot.setText(str(Path(data_folder) / "Обработка_данных"))
+    window.ui.comboBox.setCurrentText("test3.xlsx")
+    window.ui.comboBox_2.setCurrentText("пол")
+
+    window.ui.check_corr_matrix.setChecked(True)
+    window.ui.check_corr_figs.setChecked(True)
+    window.ui.check_box_pairplot.setChecked(True)
+    window.ui.check_jointplot.setChecked(True)
+
+    # выполняем обработку данных
+    window.figures_and_stuff()
+
+
 def test_profile(
     app: QApplication,
     window: MainWindowProcessingApp,

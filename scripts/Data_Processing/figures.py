@@ -116,6 +116,7 @@ def figs_plot(self) -> None:
             pairplot_is_need,
             jointplot_is_need,
             hue_name,
+            dlg,
         )
         if check_cykle != "__":
             break
@@ -237,14 +238,32 @@ def do_for_one_sheet(
     pairplot_is_need,
     jointplot_is_need,
     hue_name,
+    dlg,
 ):
     # читаем exel файл - index_col=0,
     df = pd.read_excel(str(files), sheet_name=what_sheet)
     df.index = df.index.rename(None)
     # на всякий случай почистим
     df.columns = df.columns.str.replace("\\n", "\n", regex=False)
+
+    # ------------------------------------------------------- #
+
+    # убираем все колонки, в которых все значения пустые
+    all_nan_vals_cols = list(df.isna().all(axis=0).where(lambda x: x == True).dropna().index)
+    if len(all_nan_vals_cols) > 0:
+        dlg.setWindowTitle("Графики")
+        dlg.setText(
+            f"В данных есть колонки, в которых все значения пустые: {all_nan_vals_cols}.\nОни будут отброшены при анализе"
+        )
+        dlg.exec()
+        # колонки с полностью пустыми значениями
+        df = df[[i for i in df.columns if i not in all_nan_vals_cols]]
+
+    # ------------------------------------------------------- #
+
     # выделяем те колонки, которые нас будут интерисовать с точки зрения обработки!
     columns_of_interest = df.columns[:]
+
     # если ничего не введено, то тогда первый столбец будет hue
     if hue_name == "":
         hue_name_for_sheet = columns_of_interest[0]
@@ -256,6 +275,18 @@ def do_for_one_sheet(
             return "В таблице нет такого столбца:" + str(hue_name_for_sheet)
         index_for_col_interest = list(columns_of_interest).index(hue_name_for_sheet)
         columns_of_interest = columns_of_interest[index_for_col_interest + 1 :]
+
+    # ------------------------------------------------------- #
+
+    # проверяем на пропуски данных в hue_name_for_sheet
+    if df[hue_name_for_sheet].isna().sum() > 0:
+        dlg.setWindowTitle("Графики")
+        dlg.setText(
+            f"В колонке {hue_name_for_sheet} есть пропуски данных (пустые значения).\nОни будут удалены при построении"
+        )
+        dlg.exec()
+        # убираем пропуски в данных
+        df = df.dropna(subset=hue_name_for_sheet)
 
     # все столбцы с данными приводим к численному виду
     for dd in columns_of_interest:
@@ -269,6 +300,33 @@ def do_for_one_sheet(
                 + str(e)
             )
             return message
+
+    # ---------------------------------------------- #
+    # теперь посмотрим на то, есть ли пропуски данных для каких-то групп
+    null_count_in_group = (
+        df.groupby(hue_name_for_sheet, as_index=False)[columns_of_interest]
+        .count()
+        .melt(id_vars=hue_name_for_sheet)
+    )
+    null_count_in_group.columns = ["Группа", "Колонка", "Значение"]
+    null_count_in_group = (
+        null_count_in_group.query("Значение == 0")
+        .drop(columns="Значение")
+        .sort_values(["Колонка", "Группа"])
+    )
+    if not null_count_in_group.empty:
+        null_count_in_group_s = null_count_in_group.groupby("Колонка")["Группа"].agg(list).to_dict()
+        null_count_msg = "\n".join(
+            f"{num_ + 1}. {col_} -- {val_}"
+            for num_, (col_, val_) in enumerate(null_count_in_group_s.items())
+        )
+        message = (
+            "Графики не будут построены. В некоторых группах нет данных по колонкам.\n"
+            + null_count_msg
+        )
+        return message
+
+    # ---------------------------------------------- #
 
     # название оси X
     name_of_X_axis = hue_name_for_sheet
@@ -330,6 +388,7 @@ def do_for_one_sheet(
         # и создаем массив для DataFrame-ов
         df_list = []
         index_index = 0
+
         for i in new_df.columns:
             if i != "index":
                 # делаем словарь для индексов
@@ -878,10 +937,21 @@ def calculate_table_for_p_val(df_list, dict_for_future):
         # пройдемся по всем парам столбцов
         for col1 in dop_DF.columns:
             for col2 in dop_DF.columns:
+                # В самом начале цикла по col1 и col2, перед проверкой col1 == col2:
+                data_1 = df_list[dict_for_future[i]][col1].dropna()
+                data_2 = df_list[dict_for_future[i]][col2].dropna()
+
+                if len(data_1) == 0:
+                    msg = f"Проблема с колонкой <{i}> в группе <{col1}> (нет данных)"
+                    raise ValueError(msg)
+                if len(data_2) == 0:
+                    msg = f"Проблема с колонкой <{i}> в группе <{col2}> (нет данных)"
+                    raise ValueError(msg)
+
                 if col1 == col2:
                     dop_DF.loc[col1, col2] = 1.0
                     continue
-                # Рассчитаем стат. Значимости.
+                # --- Рассчитаем стат. Значимости. --- #
                 if plot_feature_data__["comboBox_stat_test"] == "U-критерий Манна — Уитни":
                     _, p_value = stats.mannwhitneyu(
                         df_list[dict_for_future[i]][col1].dropna(),
