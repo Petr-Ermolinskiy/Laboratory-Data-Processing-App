@@ -32,7 +32,7 @@ venv\Scripts\activate
 ```
 На macOS или Linux:
 ```bash
-scripts venv/bin/activate
+source .venv/bin/activate
 ```
 
 Далее установите все необходимые библиотеки:
