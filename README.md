@@ -6,9 +6,20 @@
 Последнюю версию программы можно скачать в разделе `Releases`. 
 Подробные инструкции использования программы доступны на яндекс диске лаборатории.
 
+## Проблемы с запуском приложения
+
 Если вы используете Windows, то вам дополнительно нужно будет скачать и установить **GTK3 Runtime**. 
 Это нужно для библиотеки `weasyprint`.
 Файл для установки можно найти по ссылке: https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer/releases
+
+Также для Mac, возможно, может понадобится выполнить следующую команду в терминале:
+```bash
+brew install glib pango libffi
+```
+... и дополнительно сам `weasyprint`:
+```bash
+brew install weasyprint
+```
 
 ## Ручная установка
 
@@ -20,10 +31,10 @@ git clone https://github.com/Petr-Ermolinskiy/Laboratory-Data-Processing-App.git
 
 В противном случае вы можете загрузить файлы вручную. Затем вы можете открыть терминал или командную строку и перейти в папку, куда вы поместили файлы из этого репозитория. Можно использовать команду `cd your/path/to/the/directory`.
 
-Выполните следующую команду для создания нового виртуального окружения с именем `venv` (убедитесь, что у вас установлен Python 3.11.5):
+Выполните следующую команду для создания нового виртуального окружения с именем `.venv` (убедитесь, что у вас установлен Python 3.11.5):
 
 ```bash
-python3.11 -m venv venv
+python3.11 -m venv .venv
 ```
 
 Активируйте виртуальное окружение (на Windows):
@@ -126,3 +137,17 @@ pyinstaller --onefile --windowed --add-data "config.json:." --add-data "app/styl
 **В формате APA**:
 Ermolinskiy, P. B. (2026). Приложение для обработки экспериментальных данных лаборатории Биомедицинской фотоники МГУ [Компьютерное программное обеспечение]. GitHub. https://github.com/Petr-Ermolinskiy/Laboratory-Data-Processing-App
 
+---
+
+NOTE: для установки виртуального окружения можно использовать UV:
+```
+uv venv --python 3.11
+```
+
+```
+uv pip install -r requirements.txt
+```
+
+```
+source .venv/bin/activate
+```
